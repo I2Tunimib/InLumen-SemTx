@@ -1,3 +1,4 @@
+// Modified for the I2Tunimib SemTx integration.
 import { describe, expect, it } from "vitest";
 
 import { normalizeGraph } from "@/features/flow/flowGraph";
@@ -88,6 +89,20 @@ describe("pipeline design validation", () => {
       .not.toEqual(expect.arrayContaining([
         expect.objectContaining({ category: "implementation" }),
       ]));
+  });
+
+  it("accepts a plugin Task whose runtime is prepared at export or run", () => {
+    const graph = normalizeGraph({
+      nodes: [{
+        id: "semt",
+        position: { x: 0, y: 0 },
+        data: { type: "task", label: "SemT", template_label: "plugin:i2t.semt" },
+      }],
+      edges: [],
+    });
+
+    expect(validateGraph(graph.nodes, graph.edges).issues
+      .filter((issue) => issue.category === "implementation")).toEqual([]);
   });
 
   it("does not validate hidden implementation presets as user parameters", () => {

@@ -1,10 +1,11 @@
+// Modified for the I2Tunimib SemTx integration.
 import { apiFetch } from '@/lib/apiFetch';
 import { INLUMEN_API_URL } from '@/config/api';
 import type { LLMRequestConfig } from '@/features/chat/chatbotService';
 
 /** A design that the backend built from a deployment artifact or from code. */
 export type ArtifactDesign = {
-  kind: 'inlumen-bundle' | 'argo-workflow' | 'code-zip';
+  kind: 'inlumen-bundle' | 'argo-workflow' | 'code-zip' | 'semt-python';
   project: unknown;
   notes: string[];
   step_count: number;
@@ -57,7 +58,7 @@ export type CodeZipConsentRequest = {
 
 export type ArtifactAnswer = ArtifactDesign | CodeZipConsentRequest;
 
-export const IMPORT_ACCEPT = '.json,.zip,.yaml,.yml';
+export const IMPORT_ACCEPT = '.json,.zip,.yaml,.yml,.py';
 
 const BUNDLE_SCHEMA_PREFIX = 'inlumen.deployment-bundle@';
 
@@ -69,12 +70,13 @@ export function isArtifactJson(value: unknown): boolean {
     || String(candidate.apiVersion || '').startsWith('argoproj.io/');
 }
 
-/** True when the file must go to the backend: a ZIP or a YAML file. */
+/** True when the file must go to the backend: a ZIP, YAML or SemT Python file. */
 export function isArtifactFile(file: { name: string }): boolean {
-  return /\.(zip|ya?ml)$/i.test(file.name);
+  return /\.(zip|ya?ml|py)$/i.test(file.name);
 }
 
 export function artifactKindLabel(kind: ArtifactDesign['kind']): string {
+  if (kind === 'semt-python') return 'SemT Python';
   if (kind === 'inlumen-bundle') return 'inLUMEN bundle';
   return kind === 'argo-workflow' ? 'Argo workflow' : 'code';
 }

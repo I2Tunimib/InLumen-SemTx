@@ -1,0 +1,144 @@
+{
+  "schema_version": "inlumen.plugin@1",
+  "id": "i2t.semt",
+  "version": "1.0.0",
+  "name": "SemT",
+  "description": "Prepare, modify, reconcile, extend and export tabular data with SemT.",
+  "publisher": "I2Tunimib",
+  "homepage": "https://i2tunimib.github.io/I2T-docs/",
+  "step_type": "task",
+  "endpoint": {
+    "base_url": "http://semt-backend:3003",
+    "health_path": "/api/config"
+  },
+  "operations": [
+    {
+      "id": "setup",
+      "label": "Setup",
+      "description": "Normalize a CSV, JSON records or a native SemT table.",
+      "method": "GET",
+      "path": "/api/config",
+      "response": {
+        "format": "json",
+        "filename": "semt-table.json"
+      }
+    },
+    {
+      "id": "modification",
+      "label": "Modification",
+      "description": "Change values, columns or rows with an I2T modifier.",
+      "method": "POST",
+      "path": "/api/modifiers/{service_id}",
+      "response": {
+        "format": "json",
+        "filename": "modified-table.json"
+      },
+      "timeout_seconds": 120,
+      "request": {
+        "body": "parameters"
+      }
+    },
+    {
+      "id": "reconciliation",
+      "label": "Reconciliation",
+      "description": "Link cells in the selected column to an external knowledge base.",
+      "method": "POST",
+      "path": "/api/reconcilers/{service_id}",
+      "response": {
+        "format": "json",
+        "filename": "reconciled-table.json"
+      },
+      "timeout_seconds": 120,
+      "request": {
+        "body": "parameters"
+      }
+    },
+    {
+      "id": "extension",
+      "label": "Extension",
+      "description": "Add properties or columns using an I2T extender.",
+      "method": "POST",
+      "path": "/api/extenders/{service_id}",
+      "response": {
+        "format": "json",
+        "filename": "extended-table.json"
+      },
+      "timeout_seconds": 120,
+      "request": {
+        "body": "parameters"
+      }
+    },
+    {
+      "id": "export",
+      "label": "Export",
+      "description": "Publish records and their complete SemT annotations as JSON.",
+      "method": "GET",
+      "path": "/api/config",
+      "response": {
+        "format": "json",
+        "filename": "semt-export.json"
+      }
+    }
+  ],
+  "parameters": [
+    {
+      "name": "service_id",
+      "label": "Service ID",
+      "type": "string",
+      "location": "path",
+      "required": true,
+      "operations": [
+        "modification",
+        "reconciliation",
+        "extension"
+      ]
+    },
+    {
+      "name": "column_name",
+      "label": "Column name",
+      "type": "string",
+      "location": "body",
+      "required": true,
+      "operations": [
+        "modification",
+        "reconciliation",
+        "extension"
+      ]
+    },
+    {
+      "name": "service_parameters",
+      "label": "Service parameters",
+      "type": "object",
+      "location": "body",
+      "description": "JSON options for the selected I2T service.",
+      "operations": [
+        "modification",
+        "reconciliation",
+        "extension"
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "name": "semt_token",
+      "label": "SemT API token",
+      "required": false,
+      "description": "Bearer token for modification, reconciliation and extension. Setup and Export work without it."
+    }
+  ],
+  "ports": {
+    "inputs": [
+      {
+        "name": "table",
+        "type": "any"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "table",
+        "type": "json"
+      }
+    ]
+  },
+  "instructions": "Use one SemT Task per operation. Start with CSV or JSON data, then link SemT Tasks in order. Extension can read the entity IDs written by reconciliation. The managed runtime generates an artifact for each Task."
+}

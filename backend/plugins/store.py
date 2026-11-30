@@ -1,3 +1,4 @@
+# Modified for the I2Tunimib SemTx integration.
 """Installation-wide registry of plugins.
 
 Plugins come from two places, both defined by the inLUMEN team from what a
@@ -29,6 +30,8 @@ from typing import Any
 from sqlalchemy import create_engine, text
 
 from inlumen.contracts.plugin_manifest import PluginManifestError, validate_plugin_manifest
+
+from .runtime import SEMT_PLUGIN_ID
 
 LOGGER = logging.getLogger(__name__)
 BUILTIN_SOURCE = "built-in"
@@ -123,13 +126,17 @@ def _builtin_rows() -> list[dict[str, Any]]:
     """Validated manifests from the plugin folder; invalid files are skipped and logged."""
     folder = plugin_dir()
     files = sorted(folder.glob("*.plugin.json")) if folder.is_dir() else []
-    key = (str(folder), tuple((str(p), p.stat().st_mtime_ns) for p in files))
+    semt_url = os.getenv("INLUMEN_SEMT_API_URL", "").strip().rstrip("/").removesuffix("/api")
+    key = (str(folder), semt_url, tuple((str(p), p.stat().st_mtime_ns) for p in files))
     if _BUILTIN_CACHE["key"] == key:
         return _BUILTIN_CACHE["rows"]
     rows = []
     for path in files:
         try:
             manifest = validate_plugin_manifest(path.read_text(encoding="utf-8"))
+            if manifest["id"] == SEMT_PLUGIN_ID and semt_url:
+                manifest["endpoint"]["base_url"] = semt_url
+                manifest = validate_plugin_manifest(manifest)
         except (OSError, PluginManifestError) as exc:
             LOGGER.error("Skipping invalid plugin file %s: %s", path.name, exc)
             continue

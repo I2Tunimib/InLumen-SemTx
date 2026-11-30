@@ -1,3 +1,5 @@
+<!-- Modified for the I2Tunimib SemTx integration. -->
+
 # Documentation index
 
 All pages in `docs/`, ordered by reader. The [README at the repository
@@ -10,6 +12,7 @@ is the long text on the editor, its architecture and its API.
 - [Deterministic walkthrough](./prototype-quickstart.md): a first run without an LLM key
 - [User guide](./user-guide.md): the main tasks in the order you meet them
 - [Project description, installation and use](./README.md)
+- [SemTx](./semtx.md)
 - [Plugins](./plugins.md)
 - [Portable Task packages](./task-packages.md)
 - [Design from a deployment artifact or from code](./design-from-artifact.md): import an inLUMEN bundle, an Argo workflow or a ZIP of code as a design

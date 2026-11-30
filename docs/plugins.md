@@ -1,3 +1,5 @@
+<!-- Modified for the I2Tunimib SemTx integration. -->
+
 # Plugins
 
 Plugins let a pipeline step use a third-party tool that **already runs as a
@@ -199,6 +201,39 @@ and Dagster bundles run outside inLUMEN and need their own route to the tool.
 | --- | --- | --- |
 | JSI Wikifier (`jsi.wikifier`) | Links concepts in text to Wikipedia/Wikidata. | Wikifier user key ([register](https://wikifier.org/register.html)). |
 | Moose DPV Annotation (`datapact.moose-dpv`) | Annotates text with W3C DPV concepts (`dpv`) or DPV personal-data categories (`dpv_pd`); asynchronous. | Moose API key (from SINTEF) and your LLM provider key (not needed for Ollama). Set the LLM provider and model on the step. |
+
+## SemT
+
+See the [SemTx guide](./semtx.md) for the full workflow and screenshots.
+
+SemT is a built-in Task plugin. Set `INLUMEN_SEMT_API_URL` to your I2T backend
+address in the inLUMEN environment, then start the gateway with that setting.
+The address must be reachable from pipeline containers as well as the gateway.
+For an I2T backend on Docker Desktop's host, use `host.docker.internal`.
+For a container on the same host, use the
+[private tool network](#tools-on-a-private-address). An Argo export can use
+its own I2T address via the plugin URL Workflow parameter.
+
+In **Library → Lab → Plugins**, add a SemT Task and select an operation.
+A file Source can connect to **Setup** to normalize a CSV or JSON table.
+For **Modification**, **Reconciliation**, or **Extension**, enter the I2T service
+ID, the input column name and any service-specific JSON options. Enter an I2T
+bearer token in **SemT API token** on each of these steps. Connect a File Destination
+to download the result, or pass the table to another Task before that Destination. **Export** publishes a JSON document with
+both the records and the native SemT table, including cell and column annotations.
+
+Each step reads exactly one bound artifact and publishes exactly one JSON
+artifact. The managed runtime assembles the Python Tasks during Run or export.
+The steps work with the same inLUMEN stack and deployment exporters as other
+Tasks. Setup and Export run locally on the artifact. The remote operations
+send their request to I2T and publish the updated table in the pipeline.
+The pipeline does not write back to I2T datasets.
+
+**Import** also accepts SemT-exported Python files. It reads recognizable
+operation calls and static parameters without executing the file. Attach the
+source data, review any parameters that the script computes dynamically, and
+enter credentials in the inspector before running.
+
 
 ## Limits and next steps
 

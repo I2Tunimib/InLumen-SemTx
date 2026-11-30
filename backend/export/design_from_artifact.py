@@ -1,11 +1,13 @@
+# Modified for the I2Tunimib SemTx integration.
 """Build a pipeline design from a deployment artifact (issue #98).
 
-Two artifacts are read, both without a model:
+These artifacts are read without a model:
 
 - an inLUMEN deployment bundle (the ZIP, or its ``bundle-manifest.json``),
   whose manifest lists the steps, their ports and the connections;
 - an Argo Workflows file of any origin, whose tasks and dependencies become
-  steps and connections.
+  steps and connections;
+- a SemT Python export, whose static operation calls become SemT steps.
 
 The result is a Project JSON document, which the canvas already imports, and
 a list of plain-language notes on what the artifact did not say. Nothing is
@@ -995,6 +997,53 @@ def _argo_document(text: str) -> dict:
 
 # ------------------------------------------------------------------ entry
 
+def _design_from_semt_python(text: str, name: str) -> dict[str, Any]:
+    from export.semt_import import semt_operations
+    from plugins import plugin_manifest_for_template
+    from plugins.runtime import SEMT_PLUGIN_ID
+
+    try:
+        operations, notes = semt_operations(text)
+    except ValueError as exc:
+        raise ArtifactError(str(exc)) from exc
+    if len(operations) + 4 > MAX_STEPS:
+        raise ArtifactError("The SemT export contains too many operations.")
+    graph = {"nodes": [], "edges": []}
+    source_ports = {"inputs": [], "outputs": [{"id": "data", "name": "data", "type": "table"}]}
+    graph["nodes"].append({"id": "1", "type": "custom", "data": {
+        "type": "source", "label": "SemT input", "template_label": "File", "ports": source_ports,
+    }})
+    template = f"plugin:{SEMT_PLUGIN_ID}"
+    if not plugin_manifest_for_template(template, required=False):
+        raise ArtifactError("The SemT plugin must be installed to import a SemT workflow.")
+    ports = ports_for_template(None, "task", template)
+    previous_id, previous_port = "1", "data"
+    secrets = []
+    for index, settings in enumerate([{"operation": "setup"}, *operations, {"operation": "export"}], start=2):
+        step_id = str(index)
+        operation = settings["operation"]
+        label = f"SemT {operation.capitalize()}"
+        graph["nodes"].append({"id": step_id, "type": "custom", "data": {
+            "type": "task", "label": label, "template_label": template, "ports": ports, "param": settings,
+        }})
+        graph["edges"].append(_edge(previous_id, previous_port, step_id, ports["inputs"][0]["id"]))
+        if operation not in {"setup", "export"}:
+            secrets.append({"node_id": step_id, "label": label, "names": ["semt_token"]})
+        previous_id, previous_port = step_id, ports["outputs"][0]["id"]
+    destination_id = str(len(graph["nodes"]) + 1)
+    destination_ports = ports_for_template(None, "destination", "File")
+    graph["nodes"].append({"id": destination_id, "type": "custom", "data": {
+        "type": "destination", "label": "SemT result", "template_label": "File",
+        "ports": destination_ports, "param": {"filename": "semt-export.json"},
+    }})
+    graph["edges"].append(_edge(previous_id, previous_port, destination_id, destination_ports["inputs"][0]["id"]))
+    notes.insert(0, "Attach the source file and enter a SemT API token for each remote step.")
+    _relayout(graph)
+    result = _result("semt-python", graph, name, "Imported SemT workflow", notes)
+    result["secrets_to_enter"] = secrets
+    return result
+
+
 def design_from_artifact(data: bytes, *, filename: str = "") -> dict[str, Any]:
     """Recognize the artifact in ``data`` and return its design.
 
@@ -1008,7 +1057,7 @@ def design_from_artifact(data: bytes, *, filename: str = "") -> dict[str, Any]:
         raise ArtifactError("The file is empty.")
     if len(data) > MAX_ARTIFACT_BYTES:
         raise ArtifactError("The file is larger than 50 MiB.")
-    stem = re.sub(r"\.(zip|ya?ml|json)$", "", filename.replace("\\", "/").split("/")[-1], flags=re.IGNORECASE)
+    stem = re.sub(r"\.(zip|ya?ml|json|py)$", "", filename.replace("\\", "/").split("/")[-1], flags=re.IGNORECASE)
     if data[:4] == b"PK\x03\x04":
         with _open_zip(data) as archive:
             manifest = _manifest_from_zip(archive)
@@ -1041,11 +1090,13 @@ def design_from_artifact(data: bytes, *, filename: str = "") -> dict[str, Any]:
             "total_chars": code["total_chars"],
         }
     if len(data) > MAX_DOCUMENT_BYTES:
-        raise ArtifactError("The file is too large to be a workflow file or a bundle manifest.")
+        raise ArtifactError("The workflow file or bundle manifest is too large.")
     try:
-        text = data.decode("utf-8")
+        text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise ArtifactError("The file is neither a ZIP nor a text file.") from None
+    if filename.lower().endswith(".py"):
+        return _design_from_semt_python(text, _humanize(stem))
     try:
         parsed = json.loads(text)
     except ValueError:

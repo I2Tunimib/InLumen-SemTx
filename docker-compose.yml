@@ -1,3 +1,4 @@
+# Modified for the I2Tunimib SemTx integration.
 name: inlumen
 
 networks:
@@ -50,7 +51,7 @@ services:
     extends:
       file: docker-compose.base.yml
       service: minio
-    image: minio/minio:latest
+    image: ${MINIO_IMAGE:-minio/minio:latest}
     container_name: inlumen_minio
     hostname: datapact-minio-db
     environment:

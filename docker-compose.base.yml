@@ -1,3 +1,4 @@
+# Modified for the I2Tunimib SemTx integration.
 # Settings that the development file (docker-compose.yml) and the production
 # file (docker-compose-prod.yml) share. Both take them with `extends`, so the
 # commands in the documentation and in scripts/deploy_vm.sh are unchanged.
@@ -63,6 +64,7 @@ services:
     restart: unless-stopped
     environment:
       PYTHONUNBUFFERED: '1'
+      INLUMEN_SEMT_API_URL: ${INLUMEN_SEMT_API_URL:-}
       KEYCLOAK_CLOCK_SKEW_SECONDS: ${KEYCLOAK_CLOCK_SKEW_SECONDS:-5}
       INLUMEN_CODEGEN_INPUT_MAX_BYTES: ${INLUMEN_CODEGEN_INPUT_MAX_BYTES:-52428800}
       INLUMEN_CODEGEN_INPUT_TOTAL_MAX_BYTES: ${INLUMEN_CODEGEN_INPUT_TOTAL_MAX_BYTES:-104857600}

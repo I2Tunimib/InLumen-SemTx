@@ -1,3 +1,4 @@
+# Modified for the I2Tunimib SemTx integration.
 """Build the deterministic runtime (main.py + contracts) for plugin-backed steps.
 
 The generated main.py is the text of adapter_runtime.py with its
@@ -24,6 +25,8 @@ from inlumen.contracts.plugin_manifest import (
 )
 
 ADAPTER_TEMPLATE_PATH = Path(__file__).with_name("adapter_runtime.py")
+SEMT_TEMPLATE_PATH = Path(__file__).with_name("semt_runtime.py")
+SEMT_PLUGIN_ID = "i2t.semt"
 _SPEC_LINE_MARKER = "# __PLUGIN_SPEC__"
 ADAPTER_VALUE_NAMES = ("operation", "timeout", "output_filename", "output_mode")
 
@@ -65,6 +68,8 @@ def plugin_runtime_spec(step: dict[str, Any], manifest: dict[str, Any]) -> dict[
         values["output_mode"] = mode
     else:
         values.pop("output_mode", None)
+    if manifest["id"] == SEMT_PLUGIN_ID and "service_parameters" in values:
+        values["service_parameters"] = _semt_options(values["service_parameters"])
     return {
         "plugin": {
             "id": manifest["id"],
@@ -82,6 +87,27 @@ def plugin_runtime_spec(step: dict[str, Any], manifest: dict[str, Any]) -> dict[
     }
 
 
+def _semt_options(options: Any) -> dict[str, Any]:
+    """Keep SemT service options safe to embed in a portable artifact."""
+    if isinstance(options, str):
+        try:
+            options = json.loads(options)
+        except ValueError:
+            raise ValueError("SemT service parameters must be a JSON object.") from None
+    if not isinstance(options, dict):
+        raise ValueError("SemT service parameters must be a JSON object.")
+    pending = [options]
+    while pending:
+        value = pending.pop()
+        if isinstance(value, dict):
+            if any(is_sensitive_parameter_name(key) for key in value):
+                raise ValueError("Enter SemT credentials in the step's secret field.")
+            pending.extend(value.values())
+        elif isinstance(value, list):
+            pending.extend(value)
+    return options
+
+
 def enrich_mode(spec: dict[str, Any]) -> bool:
     """Whether the step publishes its input with the response added."""
     return (
@@ -91,11 +117,14 @@ def enrich_mode(spec: dict[str, Any]) -> bool:
 
 
 def plugin_main_source(spec: dict[str, Any]) -> str:
-    """Return the adapter source with ``spec`` embedded as JSON on the PLUGIN_SPEC line.
+    """Return the platform-owned adapter with the pinned specification embedded.
 
     Raises RuntimeError when adapter_runtime.py no longer has the marker line.
     """
-    template = ADAPTER_TEMPLATE_PATH.read_text(encoding="utf-8")
+    template_path = (
+        SEMT_TEMPLATE_PATH if spec["plugin"]["id"] == SEMT_PLUGIN_ID else ADAPTER_TEMPLATE_PATH
+    )
+    template = template_path.read_text(encoding="utf-8")
     lines = template.splitlines(keepends=True)
     embedded = json.dumps(json.dumps(spec, sort_keys=True))
     replaced = False

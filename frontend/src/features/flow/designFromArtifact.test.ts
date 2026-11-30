@@ -1,3 +1,4 @@
+// Modified for the I2Tunimib SemTx integration.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiFetch } from "@/lib/apiFetch";
 import {
@@ -15,12 +16,13 @@ const response = (status: number, body: unknown) =>
 describe("design from a deployment artifact", () => {
   beforeEach(() => vi.mocked(apiFetch).mockReset());
 
-  it("sends ZIP and YAML files to the backend and reads Project JSON here", () => {
+  it("sends ZIP, YAML and SemT Python files to the backend and reads Project JSON here", () => {
     expect(isArtifactFile({ name: "bundle.ZIP" })).toBe(true);
     expect(isArtifactFile({ name: "workflow.yaml" })).toBe(true);
     expect(isArtifactFile({ name: "workflow.yml" })).toBe(true);
+    expect(isArtifactFile({ name: "semt-workflow.py" })).toBe(true);
     expect(isArtifactFile({ name: "project.json" })).toBe(false);
-    expect(IMPORT_ACCEPT.split(",")).toEqual([".json", ".zip", ".yaml", ".yml"]);
+    expect(IMPORT_ACCEPT.split(",")).toEqual([".json", ".zip", ".yaml", ".yml", ".py"]);
   });
 
   it("tells a bundle manifest and an Argo workflow in JSON from Project JSON", () => {

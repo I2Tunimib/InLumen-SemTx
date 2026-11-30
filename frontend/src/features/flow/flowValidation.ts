@@ -1,3 +1,4 @@
+// Modified for the I2Tunimib SemTx integration.
 /**
  * Client-side validation of a pipeline graph (React Flow nodes and edges).
  * Reports configuration, port, implementation and graph issues per node and edge.
@@ -19,6 +20,7 @@ import { normalizeSubpipelineInterface, reusablePipelineNestingError, SUBPIPELIN
 import { taskImplementationMigrationError } from "@/features/nodes/propertyPanelPolicy";
 import { checkConnection, effectivePortType, inferOutputTypes } from "@/features/flow/portTypes";
 import { mapScopes } from "@/features/flow/mapScope";
+import { isPluginTemplate } from "@/features/plugins/pluginTemplates";
 
 /** Area a validation issue belongs to; used to group issues in the UI. */
 export type ValidationCategory =
@@ -331,7 +333,7 @@ export const validateGraph = (
       }
     }
 
-    if (kind === "task") {
+    if (kind === "task" && !isPluginTemplate(templateName)) {
       const implementation = objectValue(data.implementation);
       const kindValue = normalizeImplementationKind(implementation.kind);
       const migrationError = taskImplementationMigrationError(implementation);

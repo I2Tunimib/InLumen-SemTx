@@ -1,4 +1,15 @@
-# inLUMEN
+<!-- Modified for the I2Tunimib SemTx integration. -->
+
+# I2Tunimib-SemTx
+
+I2Tunimib-SemTx is a fork of inLUMEN that integrates SemT-X for semantic table
+enrichment. Add a **SemT** Task for each operation you need and choose Setup,
+Modification, Reconciliation, Extension or Export in its inspector. Each Task
+passes its table and annotations through inLUMEN’s standard artifact contract.
+
+[Set up and use SemTx](docs/semtx.md)
+
+## About inLUMEN
 
 inLUMEN is a web editor for AI, machine learning and data pipelines, developed
 by SINTEF in the DATAPACT project. A user draws the pipeline as a graph, by hand
@@ -7,7 +18,7 @@ then generates the code of each step, runs the pipeline in the background with
 Dagster, and exports it as a Dagster project or an Argo Workflow. It records the
 decisions of the user and of the agents as provenance.
 
-![The inLUMEN pipeline editor](docs/images/inlumen-editor.jpg)
+![SemTx workflow in the inLUMEN editor, with the SemT operation inspector open](docs/images/semtx-workflow.png)
 
 ## Where to start
 
