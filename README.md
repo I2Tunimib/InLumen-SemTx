@@ -1,8 +1,8 @@
 <!-- Modified for the I2Tunimib SemTx integration. -->
 
-# I2Tunimib-SemTx
+# InLumen-SemTx
 
-I2Tunimib-SemTx is a fork of inLUMEN that integrates SemT-X for semantic table
+InLumen-SemTx is a fork of inLUMEN that integrates SemT-X for semantic table
 enrichment. Add a **SemT** Task for each operation you need and choose Setup,
 Modification, Reconciliation, Extension or Export in its inspector. Each Task
 passes its table and annotations through inLUMEN’s standard artifact contract.
